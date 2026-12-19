@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.secrets)
 }
@@ -11,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "com.aistudio.waifuengine.vrmkq"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -67,10 +68,8 @@ secrets {
             "BOT_API_KEY",
             "CORS_ORIGINS",
             "EMBEDDER",
-            "SUPABASE_ANON_KEY",
             "SUPABASE_JWKS_URL",
-            "SUPABASE_SERVICE_KEY",
-            "SUPABASE_URL"
+            "SUPABASE_SERVICE_KEY"
         )
     )
 }
@@ -97,4 +96,11 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    implementation(platform(libs.supabase.bom))
+    implementation(libs.supabase.postgrest)
+    implementation(libs.supabase.auth)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.core)
+    implementation(libs.kotlinx.serialization.json)
 }

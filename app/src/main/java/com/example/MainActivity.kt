@@ -305,6 +305,10 @@ private fun WaifuRootApp(
                                 displayName = state.session.activeDisplayName ?: "Invité",
                                 profile = state.profile,
                                 historyCount = state.history.size,
+                                isSupabaseConfigured = state.isSupabaseConfigured,
+                                isSyncingSupabase = state.isSyncingSupabase,
+                                supabaseStatus = state.supabaseStatus,
+                                onSyncSupabase = { vm.syncSupabase(silent = false) },
                                 onUpdateWeight = { key, weight ->
                                     val msg = if (weight == null) context.getString(R.string.toast_weight_reset)
                                     else context.getString(R.string.toast_weight_updated)

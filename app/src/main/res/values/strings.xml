@@ -85,7 +85,10 @@
     <string name="profile_manual_badge">manuel</string>
     <string name="profile_adjust_trait">Ajuster ce trait</string>
     <string name="profile_account_section">Compte &amp; stockage</string>
-    <string name="profile_local_mode">Mode local hors-ligne (Room SQLite). La synchronisation Supabase / Discord est désactivée tant qu\'aucun serveur n\'est configuré.</string>
+    <string name="profile_local_mode">Cache local Room SQLite actif pour un fonctionnement fluide hors-ligne.</string>
+    <string name="supabase_status_configured">Client Supabase Postgrest prêt</string>
+    <string name="supabase_status_missing_key">Ajoute SUPABASE_ANON_KEY dans le panneau Secrets pour activer Supabase.</string>
+    <string name="supabase_sync_action">Synchroniser avec Supabase</string>
 
     <!-- Toasts -->
     <string name="toast_fav_added">Ajouté aux favoris</string>

@@ -23,10 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -78,6 +82,10 @@ fun ProfileScreen(
     displayName: String,
     profile: UserProfile?,
     historyCount: Int,
+    isSupabaseConfigured: Boolean,
+    isSyncingSupabase: Boolean,
+    supabaseStatus: String?,
+    onSyncSupabase: () -> Unit,
     onUpdateWeight: (String, Double?) -> Unit,
     onOpenHistory: () -> Unit,
     onSignOut: () -> Unit
@@ -291,6 +299,55 @@ fun ProfileScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSupabaseConfigured) Icons.Filled.CloudDone else Icons.Filled.CloudOff,
+                            contentDescription = null,
+                            tint = if (isSupabaseConfigured) CategoryNeighborColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = if (isSupabaseConfigured) {
+                                stringResource(R.string.supabase_status_configured)
+                            } else {
+                                stringResource(R.string.supabase_status_missing_key)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (!supabaseStatus.isNullOrBlank()) {
+                        Text(
+                            text = supabaseStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (isSupabaseConfigured) {
+                        Button(
+                            onClick = onSyncSupabase,
+                            enabled = !isSyncingSupabase,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("profile_supabase_sync_button")
+                        ) {
+                            if (isSyncingSupabase) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(Icons.Filled.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.supabase_sync_action))
+                        }
+                    }
                     Text(
                         text = stringResource(R.string.profile_local_mode),
                         style = MaterialTheme.typography.bodySmall,

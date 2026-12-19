@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppSessionEntity
 import com.example.data.WaifuRepository
+import com.example.data.supabase.SupabaseSyncResult
 import com.example.engine.Character
 import com.example.engine.CharacterState
 import com.example.engine.Recommendation
@@ -56,7 +57,11 @@ data class WaifuUiState(
     val ratingTarget: Character? = null,
     val showAddDialog: Boolean = false,
     val showHistorySheet: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isSupabaseConfigured: Boolean = false,
+    val supabaseUrl: String = "",
+    val isSyncingSupabase: Boolean = false,
+    val supabaseStatus: String? = null
 )
 
 class WaifuViewModel(private val repository: WaifuRepository) : ViewModel() {
@@ -77,6 +82,8 @@ class WaifuViewModel(private val repository: WaifuRepository) : ViewModel() {
     private val _showAddDialog = MutableStateFlow(false)
     private val _showHistorySheet = MutableStateFlow(false)
     private val _errorMessage = MutableStateFlow<String?>(null)
+    private val _isSyncingSupabase = MutableStateFlow(false)
+    private val _supabaseStatus = MutableStateFlow<String?>(null)
 
     private val _toasts = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val toasts: SharedFlow<String> = _toasts.asSharedFlow()
@@ -109,13 +116,15 @@ class WaifuViewModel(private val repository: WaifuRepository) : ViewModel() {
         combine(historyFlow, _detailPair, _ratingTarget, _showAddDialog) { hist, detail, rating, add ->
             Tuple4(hist, detail, rating, add)
         },
-        combine(_showHistorySheet, _errorMessage) { histSheet, err -> histSheet to err }
+        combine(_showHistorySheet, _errorMessage, _isSyncingSupabase, _supabaseStatus) { histSheet, err, syncing, status ->
+            Tuple4(histSheet, err, syncing, status)
+        }
     ) { a, b, c, d, e ->
         val (init, session, tab, dark) = a
         val (chars, states, query, arch) = b
         val (recs, meta, loading, prof) = c
         val (hist, detail, rating, addDialog) = d
-        val (histSheet, err) = e
+        val (histSheet, err, syncing, supaStatus) = e
         val byId = chars.associateBy { it.id }
 
         val recoUi = recs.mapNotNull { r ->
@@ -148,7 +157,11 @@ class WaifuViewModel(private val repository: WaifuRepository) : ViewModel() {
             ratingTarget = rating,
             showAddDialog = addDialog,
             showHistorySheet = histSheet,
-            errorMessage = err
+            errorMessage = err,
+            isSupabaseConfigured = repository.isSupabaseConfigured,
+            supabaseUrl = repository.supabaseUrl,
+            isSyncingSupabase = syncing,
+            supabaseStatus = supaStatus
         )
     }.stateIn(
         scope = viewModelScope,
@@ -162,6 +175,9 @@ class WaifuViewModel(private val repository: WaifuRepository) : ViewModel() {
         viewModelScope.launch {
             repository.seedIfNeeded()
             _isInitialized.value = true
+            if (repository.isSupabaseConfigured) {
+                syncSupabase(silent = true)
+            }
             sessionFlow.collect { session ->
                 val uid = session?.activeUserId
                 if (uid != null && uid != lastLoadedUserId) {
@@ -190,6 +206,33 @@ class WaifuViewModel(private val repository: WaifuRepository) : ViewModel() {
 
     fun notifyDiscordStub(message: String) {
         _toasts.tryEmit(message)
+    }
+
+    fun syncSupabase(silent: Boolean = false) {
+        viewModelScope.launch {
+            _isSyncingSupabase.value = true
+            when (val res = repository.syncCatalogFromSupabase()) {
+                is SupabaseSyncResult.NotConfigured -> {
+                    _supabaseStatus.value = "Ajoute SUPABASE_ANON_KEY dans le panneau Secrets."
+                    if (!silent) _toasts.tryEmit("Clé SUPABASE_ANON_KEY manquante dans Secrets.")
+                }
+                is SupabaseSyncResult.Success -> {
+                    val msg = if (res.syncedCount > 0) {
+                        "${res.syncedCount} personnages synchronisés depuis Supabase."
+                    } else {
+                        "Connecté à Supabase (table characters vide)."
+                    }
+                    _supabaseStatus.value = msg
+                    if (!silent) _toasts.tryEmit(msg)
+                    if (res.syncedCount > 0) refreshRecommendations(refresh = false)
+                }
+                is SupabaseSyncResult.Error -> {
+                    _supabaseStatus.value = "Erreur : ${res.message}"
+                    if (!silent) _toasts.tryEmit("Supabase : ${res.message}")
+                }
+            }
+            _isSyncingSupabase.value = false
+        }
     }
 
     fun signOut() {

@@ -1,5 +1,7 @@
 package com.example.data
 
+import com.example.data.supabase.SupabaseClientProvider
+import com.example.data.supabase.SupabaseSyncResult
 import com.example.engine.Character
 import com.example.engine.DEFAULT_MIX
 import com.example.engine.FAMILIES
@@ -59,6 +61,32 @@ class WaifuRepository(
 
     suspend fun signOut() = withContext(Dispatchers.IO) {
         dao.saveSession(AppSessionEntity(id = 1, activeUserId = null, activeDisplayName = null))
+    }
+
+    // --------------------------------------------------------- supabase sync
+    val isSupabaseConfigured: Boolean
+        get() = SupabaseClientProvider.isConfigured
+
+    val supabaseUrl: String
+        get() = SupabaseClientProvider.supabaseUrl
+
+    suspend fun syncCatalogFromSupabase(): SupabaseSyncResult = withContext(Dispatchers.IO) {
+        if (!SupabaseClientProvider.isConfigured) {
+            return@withContext SupabaseSyncResult.NotConfigured
+        }
+        val result = SupabaseClientProvider.fetchCatalog()
+        result.fold(
+            onSuccess = { remoteChars ->
+                if (remoteChars.isNotEmpty()) {
+                    dao.insertCharacters(remoteChars.map { it.toEntity() })
+                    remoteChars.forEach { embeddingCache.remove(it.id) }
+                }
+                SupabaseSyncResult.Success(remoteChars.size)
+            },
+            onFailure = { err ->
+                SupabaseSyncResult.Error(err.message ?: "Erreur réseau Supabase")
+            }
+        )
     }
 
     suspend fun seedIfNeeded() = withContext(Dispatchers.IO) {
