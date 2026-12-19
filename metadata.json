@@ -1,0 +1,6 @@
+{
+  "name": "Waifu Engine",
+  "description": "Moteur hybride de recommandation de personnages : il apprend tes goûts (traits, favoris, notes, refus) et propose des suggestions pertinentes, variées et explicables.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
